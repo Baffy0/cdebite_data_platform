@@ -1,5 +1,3 @@
-# cdebite_data_platform
-
 # CDEBite Unified Data Platform
 
 ## Project Overview
