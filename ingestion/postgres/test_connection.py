@@ -351,6 +351,99 @@ def test_connection():
                     f"{description}: "
                     f"{invalid_count:,} invalid records"
                 )
+            
+            
+            #11: Financial Data Validation
+            print("\n" + "=" * 60)
+            print("FINANCIAL DATA VALIDATION")
+            print("=" * 60)
+
+            # 1. Check whether order totals match the expected calculation.
+            # Expected formula: subtotal + delivery fee - discount.
+
+            cursor.execute("""
+                SELECT COUNT(*)
+                FROM cde_capstone_project.orders
+                WHERE ABS(
+                    total_amount -
+                    (subtotal_amount + delivery_fee - discount_amount)
+                ) > 0.01;
+            """)
+
+            total_mismatches = cursor.fetchone()[0]
+
+            print(
+                "\nOrder total calculation discrepancies:",
+                f"{total_mismatches:,}"
+            )
+
+            # 2. Check for negative financial values in orders.
+            cursor.execute("""
+                SELECT COUNT(*)
+                FROM cde_capstone_project.orders
+                WHERE subtotal_amount < 0
+                   OR delivery_fee < 0
+                   OR discount_amount < 0
+                   OR total_amount < 0;
+            """)
+
+            negative_order_amounts = cursor.fetchone()[0]
+
+            print(
+                "Orders with negative financial amounts:",
+                f"{negative_order_amounts:,}"
+            )
+
+            # 3. Check for negative payment amounts.
+
+            cursor.execute("""
+                SELECT COUNT(*)
+                FROM cde_capstone_project.payments
+                WHERE amount < 0;
+            """)
+
+            negative_payments = cursor.fetchone()[0]
+
+            print(
+                "Payments with negative amounts:",
+                f"{negative_payments:,}"
+            )
+
+            # 4. Compare successful payment totals with order totals.
+            # This is an investigation, not an automatic failure:
+            # orders may have multiple payment attempts.
+
+            cursor.execute("""
+                SELECT COUNT(*)
+                FROM (
+                    SELECT
+                        o.order_id,
+                        o.total_amount,
+                        SUM(
+                            CASE
+                                WHEN LOWER(p.payment_status)
+                                     IN ('successful', 'succeeded', 'paid')
+                                THEN p.amount
+                                ELSE 0
+                            END
+                        ) AS successful_payment_total
+                    FROM cde_capstone_project.orders o
+                    LEFT JOIN cde_capstone_project.payments p
+                        ON o.order_id = p.order_id
+                    GROUP BY o.order_id, o.total_amount
+                ) payment_summary
+                WHERE ABS(
+                    total_amount - successful_payment_total
+                ) > 0.01;
+            """)
+
+            payment_discrepancies = cursor.fetchone()[0]
+
+            print(
+                "Orders with payment-total differences:",
+                f"{payment_discrepancies:,}"
+            )
+    
     except Exception as error:
         print("\nDatabase connection failed:", error)
 

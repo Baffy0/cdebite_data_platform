@@ -16,6 +16,8 @@ venv/
 logs/
 *.log
 
+credentials/
+
 # Temporary files
 .DS_Store
 .ipynb_checkpoints/

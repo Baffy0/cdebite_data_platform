@@ -182,10 +182,89 @@ were detected.
 The observed order timestamps follow the
 expected event sequence.
 
+#### Financial Data Validation
+
+Financial data validation was performed on the
+`orders` and `payments` tables to assess the
+consistency and reliability of financial records.
+
+**Validation Results**
+
+| Validation Check | Records with Issues |
+|---|---:|
+| Order total calculation discrepancies | 0 |
+| Orders with negative financial amounts | 0 |
+| Payments with negative amounts | 0 |
+| Orders with payment-total differences | 1,098 |
+
+**Validation Details**
+
+1. Order totals were checked against the formula:
+
+   `total_amount = subtotal_amount + delivery_fee - discount_amount`
+
+   No discrepancies were identified.
+
+2. Negative values were checked across order
+   financial amounts and payment amounts.
+   No negative values were identified.
+
+3. Successful payment amounts were compared
+   against the corresponding order totals.
+
+   A difference was identified in 1,098 orders.
+   Further investigation is required to establish
+   whether these differences relate to cancelled
+   orders, unsuccessful payment attempts,
+   refunds, or other payment scenarios.
+
+**Initial Assessment**
+
+The order total calculations and negative-value
+checks passed successfully.
+
+The payment reconciliation check requires
+further investigation before the payment data
+can be considered fully validated.
+
 ## 2. Source System: AWS S3
 
 Status: Pending discovery
 
 ## 3. Source System: Google Sheets
 
-Status: Pending discovery
+### Source Overview
+
+- Source system: Google Drive
+- Access method: Google Drive API
+- Authentication: Google Cloud service account
+- Python libraries: pandas, openpyxl, google-api-python-client, google-auth
+- File format: Excel (.xlsx)
+- Accessible Drive files: 5
+- Spreadsheet workbooks discovered: 4
+- Worksheets discovered: 4
+- Total data rows: 4,379
+- Total columns: 30
+
+### Workbook Inventory
+
+| Workbook | Worksheet | Rows | Columns |
+|---|---|---:|---:|
+| support_refunds_disputes.xlsx | Sheet1 | 662 | 6 |
+| restuarant_commission_contracts.xlsx | Sheet1 | 240 | 7 |
+| marketing_campaigns_promos.xlsx | Sheet1 | 5 | 9 |
+| courier_shifts_incentives.xlsx | Sheet1 | 3,472 | 8 |
+
+### Initial Data Quality Assessment
+
+- Missing values: 0 across all four workbooks.
+- Duplicate complete rows: 0 across all four workbooks.
+
+### Discovery Status
+
+Successfully authenticated with Google Drive and
+downloaded and inspected all four accessible Excel workbooks.
+
+Further profiling is required to validate business keys,
+data types, relationships and business rules.
+
