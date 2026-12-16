@@ -229,7 +229,74 @@ can be considered fully validated.
 
 ## 2. Source System: AWS S3
 
-Status: Pending discovery
+### Source Overview
+
+| Attribute | Details |
+|---|---|
+| Source system | Amazon Web Services (AWS) S3 |
+| Storage type | Cloud object storage |
+| Bucket name | `cde-capstone-project` |
+| AWS region | `eu-central-1` (Frankfurt) |
+| Parent directory | `cdebite/` |
+| Data format | Apache Parquet |
+| Compression | Snappy |
+| Partitioning strategy | Year / Month / Day |
+| Ingestion pattern | Daily partitioned files |
+| Discovery status | Initial discovery completed |
+
+### Dataset Inventory
+
+Two datasets were identified within the S3 bucket.
+
+| Dataset | S3 Prefix | Format | Observed files |
+|---|---|---|---:|
+| App Events | `cdebite/app_events/` | Snappy Parquet | 31 |
+| Driver GPS Pings | `cdebite/driver_gps_pings/` | Snappy Parquet | 31 |
+| **Total** | | | **62** |
+
+### File Format and Storage Characteristics
+
+**Parquet**
+
+- Columnar storage format.
+- Suitable for analytical workloads.
+- Supports schema information within the file metadata.
+- Enables efficient column-based data retrieval.
+
+**Snappy Compression**
+
+- Reduces storage requirements.
+- Provides fast compression and decompression.
+- Commonly used with Parquet datasets.
+
+### Schema Discovery
+
+Schema discovery is pending successful inspection of the Parquet files.
+
+| Dataset | Column names | Data types | Row count |
+|---|---|---|---|
+| App Events | Pending | Pending | Pending |
+| Driver GPS Pings | Pending | Pending | Pending |
+
+### Initial Data Quality and Profiling Status
+
+| Profiling activity | Status |
+|---|---|
+| S3 connectivity | Completed |
+| Bucket identification | Completed |
+| Dataset identification | Completed |
+| Folder hierarchy discovery | Completed |
+| Date partition discovery | Completed |
+| File format identification | Completed |
+| Compression identification | Completed |
+| File size profiling | In progress |
+| Complete file count verification | Pending |
+| Column and data type discovery | Pending |
+| Sample record inspection | Pending |
+| Null value analysis | Pending |
+| Duplicate record analysis | Pending |
+| Data consistency checks | Pending |
+
 
 ## 3. Source System: Google Sheets
 
