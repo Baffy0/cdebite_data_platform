@@ -18,6 +18,12 @@ logs/
 
 credentials/
 
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+
 # Temporary files
 .DS_Store
 .ipynb_checkpoints/
