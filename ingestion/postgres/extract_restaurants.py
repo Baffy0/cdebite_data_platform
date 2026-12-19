@@ -1,0 +1,80 @@
+import os
+import io
+from datetime import datetime, timezone
+import pandas as pd
+from sqlalchemy import create_engine
+from dotenv import load_dotenv
+from urllib.parse import quote_plus
+import boto3
+
+load_dotenv()
+
+# Connect to AWS
+session = boto3.Session(
+    aws_access_key_id=os.getenv("PERSONAL_AWS_ACCESS_KEY_ID"),
+    aws_secret_access_key=os.getenv("PERSONAL_AWS_SECRET_ACCESS_KEY"),
+    region_name=os.getenv("PERSONAL_AWS_REGION", "eu-north-1")
+)
+
+# Create S3 client
+s3 = session.client("s3")
+
+print("Connected to personal AWS S3")
+
+
+# Source configuration
+user = os.getenv("SUPABASE_USER")
+password = quote_plus(os.getenv("SUPABASE_PASSWORD", ""))
+host = os.getenv("SUPABASE_HOST")
+port = os.getenv("SUPABASE_PORT", 5432)
+database = os.getenv("SUPABASE_DB")
+
+db_url = f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{database}?sslmode=require"
+
+try:
+    engine = create_engine(db_url)
+    with engine.connect() as conn:
+        print("Connected to Supabase for user extraction")
+
+        print('=' * 60)
+        print('Extraction in progress.....')
+        print('=' * 60)
+
+        # Extract table into DataFrame
+        query = "SELECT * FROM cde_capstone_project.restaurants"
+        df = pd.read_sql_query(query, conn)
+        df["ingestion_timestamp"] = datetime.now(timezone.utc)
+
+        # Get record count and column names directly from the DataFrame
+        user_data = len(df)
+        print(f"Total number of records in user data = {user_data}")
+        print(f"Columns in this table: {', '.join(df.columns)}")
+
+        print('=' * 60)
+        print('Preparing to push to cdebite data lake...')
+        print('=' * 60)
+
+        parquet_buffer = io.BytesIO()
+        df.to_parquet(parquet_buffer, index=False, engine="pyarrow")
+        parquet_buffer.seek(0)  # Rewind buffer to the beginning before uploading to S3
+        print("Converted DataFrame to Parquet in memory")
+
+        # S3 destination
+        BUCKET_NAME = "cdebite-data-lake-project"
+
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+
+        s3_key = f"bronze/supabase/restaurants/restaurants_{timestamp}.parquet"
+
+        # Upload Parquet file to S3
+        s3.upload_fileobj(
+            parquet_buffer,
+            BUCKET_NAME,
+            s3_key
+        )
+
+        print(f"Successfully uploaded {user_data} records to S3")
+        print(f"S3 location: s3://{BUCKET_NAME}/{s3_key}")
+
+except Exception as error:
+    print(f"Unable to connect to Supabase for user extraction: {error}")
