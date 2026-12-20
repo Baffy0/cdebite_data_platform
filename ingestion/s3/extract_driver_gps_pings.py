@@ -34,7 +34,7 @@ DESTINATION_BUCKET = "cdebite-data-lake-project"
 
 #source and destination prefixes
 SOURCE_PREFIX = "cdebite/app_events/"
-DESTINATION_PREFIX = "bronze/source_s3/app_events/"
+DESTINATION_PREFIX = "bronze/source_s3/driver_gps_pings/"
 
 print("App Events AWS connections configured.")
 

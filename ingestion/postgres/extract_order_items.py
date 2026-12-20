@@ -1,11 +1,13 @@
 import os
 import io
 from datetime import datetime, timezone
+from uuid import UUID
 import pandas as pd
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
 from urllib.parse import quote_plus
 import boto3
+import pyarrow.parquet as pq
 
 load_dotenv()
 
@@ -33,30 +35,68 @@ db_url = f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{database}?sslm
 
 try:
     engine = create_engine(db_url)
+
     with engine.connect() as conn:
-        print("Connected to Supabase for user extraction")
+        print("Connected to Supabase for order_items extraction")
 
         print('=' * 60)
         print('Extraction in progress.....')
         print('=' * 60)
 
-        # Extract table into DataFrame
+        # Extract order_items table into DataFrame
         query = "SELECT * FROM cde_capstone_project.order_items"
         df = pd.read_sql_query(query, conn)
-        df["ingestion_timestamp"] = datetime.now(timezone.utc)
 
-        # Get record count and column names directly from the DataFrame
-        user_data = len(df)
-        print(f"Total number of records in user data = {user_data}")
+        # Convert PostgreSQL UUID columns to strings
+        for column in df.columns:
+            if df[column].dtype == "object":
+                df[column] = df[column].apply(
+                    lambda value: str(value) if isinstance(value, UUID) else value
+                )
+
+        # Verify UUID conversion
+        remaining_uuids = [
+            column for column in df.columns
+            if df[column].dtype == "object"
+            and df[column].apply(
+                lambda value: isinstance(value, UUID)
+            ).any()
+        ]
+
+        print(f"UUID columns still remaining: {remaining_uuids}")
+
+
+        # Get record count and column names
+        order_items_data = len(df)
+
+        print(f"Total number of records in order_items data = {order_items_data}")
         print(f"Columns in this table: {', '.join(df.columns)}")
 
         print('=' * 60)
         print('Preparing to push to cdebite data lake...')
         print('=' * 60)
 
+        # Convert DataFrame to Parquet in memory
         parquet_buffer = io.BytesIO()
-        df.to_parquet(parquet_buffer, index=False, engine="pyarrow")
-        parquet_buffer.seek(0)  # Rewind buffer to the beginning before uploading to S3
+
+        df.to_parquet(
+        parquet_buffer,
+        index=False,
+        engine="pyarrow",
+        coerce_timestamps="us",
+        allow_truncated_timestamps=True)
+        
+        # Verify generated Parquet schema
+        parquet_buffer.seek(0)
+
+        parquet_file = pq.ParquetFile(parquet_buffer)
+
+        print("\nGenerated Parquet schema:")
+        print(parquet_file.schema)
+
+        # Rewind buffer before uploading
+        parquet_buffer.seek(0)
+
         print("Converted DataFrame to Parquet in memory")
 
         # S3 destination
@@ -73,8 +113,8 @@ try:
             s3_key
         )
 
-        print(f"Successfully uploaded {user_data} records to S3")
+        print(f"Successfully uploaded {order_items_data} records to S3")
         print(f"S3 location: s3://{BUCKET_NAME}/{s3_key}")
 
 except Exception as error:
-    print(f"Unable to connect to Supabase for user extraction: {error}")
+    print(f"Unable to connect to Supabase for order_items extraction: {error}")

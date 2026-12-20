@@ -63,12 +63,16 @@ try:
 
     excel_buffer.seek(0)
     df = pd.read_excel(excel_buffer, engine="openpyxl")
-    df["ingestion_timestamp"] = datetime.now(timezone.utc)
     print(f"Extracted {len(df)} rows | Columns: {list(df.columns)}")
 
     # 4. Convert DataFrame to Parquet in memory
     parquet_buffer = BytesIO()
-    df.to_parquet(parquet_buffer, index=False, engine="pyarrow")
+    df.to_parquet(
+    parquet_buffer,
+    index=False,
+    engine="pyarrow",
+    coerce_timestamps="us",
+    allow_truncated_timestamps=True)
     parquet_buffer.seek(0)
 
    # 5. Upload Parquet buffer to S3

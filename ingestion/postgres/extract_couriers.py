@@ -6,6 +6,9 @@ from sqlalchemy import create_engine
 from dotenv import load_dotenv
 from urllib.parse import quote_plus
 import boto3
+from uuid import UUID
+import pyarrow.parquet as pq
+
 
 load_dotenv()
 
@@ -43,7 +46,20 @@ try:
         # Extract table into DataFrame
         query = "SELECT * FROM cde_capstone_project.couriers"
         df = pd.read_sql_query(query, conn)
-        df["ingestion_timestamp"] = datetime.now(timezone.utc)
+        # Convert PostgreSQL UUID columns to strings
+        for column in df.columns:
+            if df[column].dtype == "object":
+                df[column] = df[column].apply(
+                    lambda value: str(value) if isinstance(value, UUID) else value
+                )
+
+        remaining_uuids = [
+        column for column in df.columns
+        if df[column].dtype == "object"
+        and df[column].apply(lambda value: isinstance(value, UUID)).any()]
+
+        print(f"UUID columns still remaining: {remaining_uuids}")  
+              
 
         # Get record count and column names directly from the DataFrame
         user_data = len(df)
@@ -55,7 +71,23 @@ try:
         print('=' * 60)
 
         parquet_buffer = io.BytesIO()
-        df.to_parquet(parquet_buffer, index=False, engine="pyarrow")
+        df.to_parquet(
+                        parquet_buffer,
+                        index=False,
+                        engine="pyarrow",
+                        coerce_timestamps="us",
+                        allow_truncated_timestamps=True
+                    )
+
+        # Verify Parquet schema
+
+        parquet_buffer.seek(0)
+
+        parquet_file = pq.ParquetFile(parquet_buffer)
+
+        print("\nGenerated Parquet schema:")
+        print(parquet_file.schema)
+
         parquet_buffer.seek(0)  # Rewind buffer to the beginning before uploading to S3
         print("Converted DataFrame to Parquet in memory")
 
