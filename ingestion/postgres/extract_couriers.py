@@ -110,3 +110,4 @@ try:
 
 except Exception as error:
     print(f"Unable to connect to Supabase for user extraction: {error}")
+    raise

@@ -1,0 +1,122 @@
+
+version: 2
+
+models:
+  - name: int_driver_gps_pings
+    description: "Deduplicated GPS ping records, retaining the latest received copy for each ping."
+    columns:
+      - name: ping_id
+        description: "Unique identifier for each GPS ping."
+        data_tests:
+          - not_null
+          - unique
+
+  - name: int_orders_enriched
+    description: "Orders enriched with customer, restaurant, and courier information."
+    columns:
+      - name: order_id
+        description: "Unique identifier for each order."
+        data_tests:
+          - not_null
+          - unique
+
+  - name: int_order_payments
+    description: "Payment attempts enriched with associated order information."
+    columns:
+      - name: payment_id
+        description: "Unique identifier for each payment attempt."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: order_id
+        description: "Identifier of the associated order."
+        data_tests:
+          - not_null
+
+  - name: int_order_items
+    description: "Order-level summary of purchased items, quantities, values, and categories."
+    columns:
+      - name: order_id
+        description: "Identifier of each order."
+        data_tests:
+          - not_null
+          - unique
+
+  - name: int_refund_disputes
+    description: "Refund and dispute tickets enriched with order and aggregated payment information."
+    columns:
+      - name: ticket_id
+        description: "Unique identifier for each support refund or dispute ticket."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: order_id
+        description: "Identifier of the order associated with the ticket."
+        data_tests:
+          - not_null
+
+      - name: refund_amount
+        description: "Refund amount associated with the support ticket."
+        data_tests:
+          - not_null
+
+      - name: refund_status
+        description: "Current status of the refund request."
+        data_tests:
+          - not_null
+
+  - name: int_courier_delivery_metrics
+    description: "Order-level courier delivery metrics enriched with GPS tracking, movement statistics, and delivery duration."
+    columns:
+      - name: order_id
+        description: "Unique identifier for each order."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: delivery_duration_minutes
+        description: "Time in minutes between courier pickup and successful delivery."
+
+      - name: total_gps_pings
+        description: "Total GPS pings recorded for the order."
+
+      - name: has_gps_tracking
+        description: "Indicates whether GPS tracking data is available for the order."
+        data_tests:
+          - not_null
+
+
+  - name: int_marketing_attribution
+    description: >
+      Order-level marketing attribution model linking orders to promotional
+      campaigns using normalised promo codes. Evaluates campaign eligibility
+      using restaurant city and campaign validity dates. Restaurant city is
+      a provisional interpretation of campaign target city.
+    columns:
+      - name: order_id
+        description: Unique identifier for each order.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: attribution_status
+        description: Indicates whether an order is attributed to a recognised campaign.
+        data_tests:
+          - not_null
+
+      - name: campaign_eligibility_status
+        description: Indicates whether an attributed order satisfies campaign city and date eligibility.
+        data_tests:
+          - not_null
+
+      - name: campaign_city_eligible
+        description: Indicates whether the restaurant city satisfies the campaign target city.
+        data_tests:
+          - not_null
+
+      - name: campaign_date_eligible
+        description: Indicates whether the order date falls within the campaign validity period.
+        data_tests:
+          - not_null

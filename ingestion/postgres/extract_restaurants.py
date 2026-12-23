@@ -119,3 +119,4 @@ try:
 
 except Exception as error:
     print(f"Unable to connect to Supabase for restaurants extraction: {error}")
+    raise

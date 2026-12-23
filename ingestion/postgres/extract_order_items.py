@@ -118,3 +118,4 @@ try:
 
 except Exception as error:
     print(f"Unable to connect to Supabase for order_items extraction: {error}")
+    raise

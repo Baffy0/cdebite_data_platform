@@ -12,9 +12,9 @@ load_dotenv(BASE_DIR / ".env")
 
 #Source AWS session
 source_session= boto3.Session(
-    aws_access_key_id=os.getenv("SOURCE_AWS_ACCESS_KEY_ID"),
-        aws_secret_access_key=os.getenv("SOURCE_AWS_SECRET_ACCESS_KEY"),
-        region_name=os.getenv("SOURCE_AWS_REGION")
+    aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
+        aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"),
+        region_name=os.getenv("AWS_DEFAULT_REGION")
 )
 
 #Destination AWS session
@@ -33,7 +33,7 @@ SOURCE_BUCKET = "cde-capstone-project"
 DESTINATION_BUCKET = "cdebite-data-lake-project"
 
 #source and destination prefixes
-SOURCE_PREFIX = "cdebite/app_events/"
+SOURCE_PREFIX = "cdebite/driver_gps_pings/"
 DESTINATION_PREFIX = "bronze/source_s3/driver_gps_pings/"
 
 print("App Events AWS connections configured.")
@@ -78,34 +78,35 @@ for obj in source_files:
     destination_key = f"{DESTINATION_PREFIX}{filename}"
 
     transfer_files.append({
-          "source_key":source_key,
-          "destination_key": destination_key,
-          "size": obj["Size"]
+        "source_key": source_key,
+        "destination_key": destination_key,
+        "size": obj["Size"]
     })
 
-    #Display generated filenames
-    print("\n GENERATED DESTINATION FILENAMES")
 
-    for file in transfer_files:
-        print(file["destination_key"])
+# Display generated filenames
+print("\nGENERATED DESTINATION FILENAMES")
 
-    print("\nTotal files prepared:", len(transfer_files))
+for file in transfer_files:
+    print(file["destination_key"])
 
-    print("\nSTARTING APP EVENTS TRANSFER")
+print("\nTotal files prepared:", len(transfer_files))
 
-    for file in transfer_files:
-        source_key = file["source_key"]
-        destination_key = file["destination_key"]
+print("\nSTARTING DRIVER GPS PINGS TRANSFER")
 
-        source_response = source_s3.get_object(
-            Bucket=SOURCE_BUCKET,
-            Key=source_key
-        )
+for file in transfer_files:
+    source_key = file["source_key"]
+    destination_key = file["destination_key"]
 
-        destination_s3.upload_fileobj(
-            source_response["Body"],
-            DESTINATION_BUCKET,
-            destination_key
-        )
+    source_response = source_s3.get_object(
+        Bucket=SOURCE_BUCKET,
+        Key=source_key
+    )
 
-        print("Transferred:", destination_key)
+    destination_s3.upload_fileobj(
+        source_response["Body"],
+        DESTINATION_BUCKET,
+        destination_key
+    )
+
+    print("Transferred:", destination_key)

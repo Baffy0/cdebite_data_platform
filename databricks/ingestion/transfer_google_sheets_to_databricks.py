@@ -103,10 +103,10 @@ if __name__ == "__main__":
 # Get all Google Sheets Parquet files from S3
     google_sheets_files = get_google_sheet_files()
 
-print(f"Found {len(google_sheets_files)} Google Sheets Parquet files.")
+    print(f"Found {len(google_sheets_files)} Google Sheets Parquet files.")
 
-# Transfer each file to Databricks
-for s3_key in google_sheets_files:
-    transfer_google_sheet_file(s3_key)
+    # Transfer each file to Databricks
+    for s3_key in google_sheets_files:
+        transfer_google_sheet_file(s3_key)
 
-print("\nGoogle Sheets transfer completed.")
+    print("\nGoogle Sheets transfer completed.")

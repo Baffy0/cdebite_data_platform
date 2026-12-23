@@ -1,0 +1,58 @@
+
+version: 2
+
+models:
+  - name: mart_revenue_performance
+    description: "Order-level revenue performance, including completed order indicators."
+    columns:
+      - name: order_id
+        description: "Unique order identifier."
+        data_tests:
+          - not_null
+          - unique
+
+  - name: mart_customer_performance
+    description: "Customer-level order activity, spending and repeat purchase performance."
+    columns:
+      - name: customer_id
+        description: "Unique customer identifier."
+        data_tests:
+          - not_null
+          - unique
+
+  - name: mart_restaurant_performance
+    description: "Restaurant-level order volumes, revenue and delivery performance."
+    columns:
+      - name: restaurant_id
+        description: "Unique restaurant identifier."
+        data_tests:
+          - not_null
+          - unique
+
+  - name: mart_courier_performance
+    description: "Courier-level delivery activity and GPS performance."
+    columns:
+      - name: courier_id
+        description: "Unique courier identifier."
+        data_tests:
+          - not_null
+          - unique
+
+  - name: mart_marketing_performance
+    description: "Campaign-level attributed orders, eligibility, discounts and revenue."
+    columns:
+      - name: campaign_id
+        description: "Unique marketing campaign identifier."
+        data_tests:
+          - not_null
+          - unique
+
+  - name: mart_payment_performance
+    description: "Payment performance grouped by payment method and currency."
+    columns:
+      - name: payment_method
+        data_tests:
+          - not_null
+      - name: currency
+        data_tests:
+          - not_null

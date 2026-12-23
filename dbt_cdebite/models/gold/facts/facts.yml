@@ -1,0 +1,151 @@
+
+version: 2
+
+models:
+
+  - name: fact_orders
+    description: "One row per order, containing order identifiers, financial measures, marketing attribution and delivery performance."
+    columns:
+      - name: order_id
+        description: "Unique identifier for each order."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: customer_id
+        description: "Identifier of the customer who placed the order."
+        data_tests:
+          - not_null
+
+      - name: restaurant_id
+        description: "Identifier of the restaurant fulfilling the order."
+        data_tests:
+          - not_null
+
+      - name: order_status
+        data_tests:
+          - not_null
+
+      - name: total_amount
+        data_tests:
+          - not_null
+
+  - name: fact_order_items
+    description: "One row per order item, containing product, quantity and sales information."
+    columns:
+      - name: order_item_id
+        description: "Unique identifier for each order item."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: order_id
+        data_tests:
+          - not_null
+
+      - name: quantity
+        data_tests:
+          - not_null
+
+      - name: line_total
+        data_tests:
+          - not_null
+
+  - name: fact_payments
+    description: "One row per payment attempt, preserving successful and failed transactions."
+    columns:
+      - name: payment_id
+        description: "Unique identifier for each payment attempt."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: order_id
+        data_tests:
+          - not_null
+
+      - name: payment_status
+        data_tests:
+          - not_null
+
+      - name: amount
+        data_tests:
+          - not_null
+
+  - name: fact_refund_disputes
+    description: "One row per support ticket involving a refund or dispute."
+    columns:
+      - name: ticket_id
+        description: "Unique identifier for each support ticket."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: order_id
+        data_tests:
+          - not_null
+
+      - name: status
+        data_tests:
+          - not_null
+
+      - name: refund_amount
+        data_tests:
+          - not_null
+
+  - name: fact_app_events
+    description: "One row per application event, supporting customer engagement and conversion analysis."
+    columns:
+      - name: event_id
+        description: "Identifier for each application event."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: event_name
+        data_tests:
+          - not_null
+
+      - name: event_timestamp
+        data_tests:
+          - not_null
+
+  - name: fact_driver_gps_pings
+    description: "One row per deduplicated courier GPS ping, supporting movement and delivery tracking analysis."
+    columns:
+      - name: ping_id
+        description: "Unique identifier for each GPS ping."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: courier_id
+        data_tests:
+          - not_null
+
+      - name: ping_timestamp
+        data_tests:
+          - not_null
+
+
+  - name: fact_restaurant_commission_contracts
+    description: "One row per restaurant commission contract, containing commission rates, onboarding fees and contract validity dates."
+    columns:
+      - name: contract_id
+        description: "Unique identifier for each commission contract."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: restaurant_id
+        description: "Identifier of the restaurant covered by the contract."
+        data_tests:
+          - not_null
+
+      - name: commission_pct
+        data_tests:
+          - not_null
+
+      - name: effective_from
+        data_tests:
+          - not_null

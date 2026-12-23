@@ -1,0 +1,136 @@
+
+version: 2
+
+models:
+  - name: dim_customers
+    description: >
+      Gold customer dimension containing one record per customer.
+      Provides customer profile, location, account status and
+      registration information for business intelligence reporting.
+
+    columns:
+      - name: customer_id
+        description: Unique identifier for each customer.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: customer_name
+        description: Customer's full name.
+
+      - name: email
+        description: Customer's email address.
+        data_tests:
+          - not_null
+
+      - name: customer_city
+        description: City where the customer is registered.
+
+      - name: account_status
+        description: Current account status.
+
+      - name: is_active_customer
+        description: Boolean indicating whether the customer account is active.
+        data_tests:
+          - not_null
+
+  - name: dim_restaurants
+    description: >
+      Gold restaurant dimension containing one record per restaurant.
+      Provides restaurant identity, cuisine, location and operational
+      information for business intelligence reporting.
+
+    columns:
+      - name: restaurant_id
+        description: Unique identifier for each restaurant.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: restaurant_name
+        description: Name of the restaurant.
+        data_tests:
+          - not_null
+
+      - name: restaurant_city
+        description: City where the restaurant operates.
+
+      - name: cuisine_type
+        description: Restaurant cuisine classification.
+
+      - name: is_active
+        description: Indicates whether the restaurant is currently active.
+        data_tests:
+          - not_null
+
+  - name: dim_couriers
+    description: >
+      Gold courier dimension containing one record per courier.
+      Provides courier identity, contact details, city and vehicle
+      information for delivery and operational reporting.
+
+    columns:
+      - name: courier_id
+        description: Unique identifier for each courier.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: courier_name
+        description: Full name of the courier.
+        data_tests:
+          - not_null
+
+      - name: phone_number
+        description: Courier contact number.
+        data_tests:
+          - not_null
+
+      - name: courier_city
+        description: City where the courier is registered.
+
+      - name: vehicle_type
+        description: Courier's vehicle type.
+        data_tests:
+          - not_null
+
+  - name: dim_marketing_campaigns
+    description: >
+      Gold marketing campaign dimension containing one record per
+      promotional campaign. Provides campaign details, promotional
+      codes, discount rules, target locations and scheduled dates.
+
+    columns:
+      - name: campaign_id
+        description: Unique identifier for each marketing campaign.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: campaign_name
+        description: Name of the marketing campaign.
+        data_tests:
+          - not_null
+
+      - name: promo_code
+        description: Standardised promotional code.
+        data_tests:
+          - not_null
+
+      - name: discount_type
+        description: Type of discount offered by the campaign.
+
+      - name: campaign_start_date
+        description: Campaign scheduled start date.
+        data_tests:
+          - not_null
+
+      - name: campaign_end_date
+        description: Campaign scheduled end date.
+        data_tests:
+          - not_null
+
+      - name: is_campaign_active
+        description: Indicates whether the current date falls within the campaign dates.
+        data_tests:
+          - not_null

@@ -86,3 +86,4 @@ try:
 
 except Exception as error:
        print(f"An error occurred: {error}")
+       raise
