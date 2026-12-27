@@ -12,6 +12,9 @@ venv/
 *.key
 *.json
 
+!infrastructure/iam/ecr_push_policy.json
+!infrastructure/iam/github_oidc_trust_policy.json
+
 # Logs
 logs/
 *.log
