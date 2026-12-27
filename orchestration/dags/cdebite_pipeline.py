@@ -154,7 +154,7 @@ with DAG(
 
     dbt_build = CDEBiteDockerOperator(
         task_id="dbt_build",
-        image="cdebite-dbt:latest",
+        image="059107732301.dkr.ecr.eu-north-1.amazonaws.com/cdebite-dbt:latest",
         command=["dbt", "build"],
         working_dir="/app/dbt_cdebite",
         env_file="/opt/airflow/cdebite/.env",
