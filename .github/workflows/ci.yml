@@ -62,6 +62,20 @@ jobs:
             -e DATABRICKS_HTTP_PATH=/sql/1.0/warehouses/placeholder \
             -e DATABRICKS_TOKEN=not-a-real-token \
             cdebite-dbt:ci-test dbt parse
+
+      - name: Run dbt data tests
+        env:
+          DATABRICKS_SERVER_HOSTNAME: ${{ secrets.DATABRICKS_SERVER_HOSTNAME }}
+          DATABRICKS_HTTP_PATH: ${{ secrets.DATABRICKS_HTTP_PATH }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: |
+          docker run --rm \
+            -v "$RUNNER_TEMP/dbt-profile:/root/.dbt:ro" \
+            -e DATABRICKS_SERVER_HOSTNAME \
+            -e DATABRICKS_HTTP_PATH \
+            -e DATABRICKS_TOKEN \
+            cdebite-dbt:ci-test dbt test
+
   build-and-push:
     needs: validate
     runs-on: ubuntu-latest
