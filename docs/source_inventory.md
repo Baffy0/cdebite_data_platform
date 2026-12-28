@@ -289,8 +289,8 @@ Schema discovery is pending successful inspection of the Parquet files.
 | Date partition discovery | Completed |
 | File format identification | Completed |
 | Compression identification | Completed |
-| File size profiling | In progress |
-| Complete file count verification | Pending |
+| File size profiling | Completed |
+| Complete file count verification | Completed |
 | Column and data type discovery | Pending |
 | Sample record inspection | Pending |
 | Null value analysis | Pending |
