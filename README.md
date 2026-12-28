@@ -2,277 +2,146 @@
 
 ## 1. Project Overview
 
-The **CDEBite Unified Data Platform** is an end-to-end data engineering solution designed to integrate data from multiple operational sources into a centralised analytics environment.
+CDEBite is an end-to-end data engineering project that integrates data from multiple sources into a unified data platform. It demonstrates data ingestion, cloud storage, data transformation, workflow orchestration, containerisation, infrastructure as code and CI/CD automation.
 
-The platform ingests, stores, transfers and transforms data from Supabase PostgreSQL, AWS S3 and Google Sheets using Python, AWS, Databricks, dbt and Apache Airflow.
-
-The objective is to establish a reliable and scalable data platform that provides consolidated, analytics-ready datasets for business intelligence and decision-making.
+The platform uses a Medallion Architecture to organise data into Bronze, Silver and Gold layers, producing analytics-ready datasets for downstream reporting and business intelligence.
 
 ## 2. Data Sources
 
-The platform integrates three primary data sources.
+The platform integrates three primary data sources:
 
-### Supabase PostgreSQL
-Six operational datasets:
-- Users
-- Restaurants
-- Orders
-- Order Items
-- Payments
-- Couriers
+| Source | Data | Extraction Method |
+|---|---|---|
+| Supabase PostgreSQL | Users, restaurants, orders, order items, payments and couriers | Python |
+| AWS S3 | Application events and driver GPS pings (Parquet) | Python / Boto3 |
+| Google Sheets | Courier shifts, marketing campaigns, restaurant contracts and support disputes | Python / Google Drive API |
 
-### AWS S3
-Two Parquet datasets:
-- App Events
-- Driver GPS Pings
+Extracted datasets are stored in an AWS S3 data lake before being transferred into Databricks for transformation.
 
-### Google Sheets
-Four business datasets:
-- Courier Shifts and Incentives
-- Marketing Campaigns and Promotions
-- Restaurant Commission Contracts
-- Support Refunds and Disputes
+## 3. Technology Stack
 
-## 3. Platform Architecture
-
-The platform follows a Medallion Architecture with Bronze, Silver and Gold data layers.
-
-### Data Ingestion
-Python scripts extract data from the three source systems and store the extracted datasets as Parquet files in AWS S3.
-
-### Bronze Layer
-AWS S3 serves as the initial Bronze data lake, with separate prefixes for each source:
-
-- `bronze/supabase/`
-- `bronze/source_s3/`
-- `bronze/google_sheets/`
-
-Python transfer scripts move the Parquet files into a Databricks Unity Catalog Volume.
-
-The Bronze source tables are registered separately in Databricks using SQL.
-
-### Silver Layer
-dbt creates staging and intermediate views in the Silver layer.
-
-- **Staging:** Standardises and cleans source data.
-- **Intermediate:** Applies reusable transformations and combines related datasets.
-
-### Gold Layer
-dbt creates persisted analytical tables organised into:
-
-- **Dimensions:** Customers, couriers, restaurants and marketing campaigns.
-- **Facts:** Orders, payments, order items, app events, GPS pings, refund disputes and restaurant commission contracts.
-- **Business Marts:** Customer, courier, restaurant, marketing, payment and revenue performance.
-
-## 4. Technology Stack
-
-| Technology | Purpose |
+| Component | Technology |
 |---|---|
-| Python | Data extraction and transfer |
-| PostgreSQL / Supabase | Operational data source |
-| AWS S3 | Parquet storage and Bronze data lake |
-| AWS IAM | Cloud access management |
-| AWS ECR | Container image registry (deployment pending) |
-| Databricks | Data storage and transformation environment |
-| Unity Catalog | Data governance and organisation |
-| dbt Core | SQL transformations and data modelling |
-| Apache Airflow | Pipeline orchestration |
-| Docker | Containerised dbt execution |
-| Terraform | Infrastructure as Code |
-| Git / GitHub | Version control and project collaboration |
+| Programming | Python |
+| Source Database | PostgreSQL / Supabase |
+| Cloud Storage | AWS S3 |
+| Data Warehouse | Databricks |
+| Data Transformation | dbt |
+| Workflow Orchestration | Apache Airflow |
+| Containerisation | Docker |
+| Container Registry | Amazon ECR |
+| Infrastructure as Code | Terraform |
+| CI/CD | GitHub Actions |
+| Testing | pytest and dbt tests |
 
-## 5. Data Transformation
+## 4. Data Platform Architecture
 
-The dbt project contains 36 transformation models.
+The platform follows a Medallion Architecture:
 
-| Layer | Models | Materialisation |
-|---|---:|---|
-| Staging | 12 | Views |
-| Intermediate | 7 | Views |
-| Gold | 17 | Tables |
-| **Total** | **36** | |
+- **Bronze:** Raw source data is extracted using Python and stored in AWS S3. Data is subsequently transferred into Databricks for processing.
+- **Silver:** dbt creates staging and intermediate models to clean, standardise and transform source datasets.
+- **Gold:** dbt builds dimensional models, fact tables and business-oriented marts for analytics and reporting.
 
-The models are organised under:
+The transformation layer contains 36 dbt models:
+- 12 staging models.
+- 7 intermediate models.
+- 17 Gold models.
 
-```text
-dbt_cdebite/
-├── models/
-│   ├── staging/
-│   ├── intermediate/
-│   └── gold/
-│       ├── dimensions/
-│       ├── facts/
-│       └── business/
-├── macros/
-├── tests/
-├── dbt_project.yml
-└── packages.yml
-```
+## 5. Pipeline Orchestration
 
-## 6. Pipeline Orchestration
+Apache Airflow orchestrates the end-to-end data pipeline through the `cdebite_data_pipeline` DAG.
 
-Apache Airflow orchestrates the end-to-end data pipeline through a DAG named:
-
-`cdebite_data_pipeline`
-
-The DAG contains 18 tasks:
-
-| Task Group | Number of Tasks |
-|---|---:|
-| Pipeline start | 1 |
-| Source ingestion | 12 |
-| Databricks transfers | 3 |
-| dbt build | 1 |
-| Pipeline end | 1 |
-| **Total** | **18** |
-
-The execution sequence is:
+The workflow consists of 18 tasks:
 
 1. Pipeline start.
-2. Twelve ingestion tasks execute in parallel.
-3. Three Databricks transfer tasks execute after ingestion completes.
-4. dbt builds the transformation models after all transfers complete.
-5. Pipeline end.
+2. Twelve source ingestion tasks.
+3. Three data transfer tasks to Databricks.
+4. dbt build.
+5. Pipeline completion.
 
-The dbt build runs inside a dedicated Docker image.
+The ingestion and transfer processes use BashOperator tasks, while the dbt transformation process runs using a dedicated Docker image.
 
-**Orchestration note:** The CDEBite DAG is maintained in this repository and runs through a separate central Apache Airflow installation.
+## 6. Infrastructure and CI/CD
+
+**AWS and Terraform**
+- Terraform provisions and manages the S3 data lake infrastructure.
+- S3 bucket versioning, encryption and public access restrictions are configured.
+- Amazon ECR stores the containerised dbt environment.
+
+**Docker**
+- A dedicated Docker image packages the dbt runtime and required dependencies.
+- The image is published to Amazon ECR.
+
+**GitHub Actions**
+- Automates code validation and testing.
+- Runs Python tests.
+- Validates the dbt project.
+- Builds the Docker image.
+- Authenticates with AWS through GitHub OIDC.
+- Publishes the image to Amazon ECR.
 
 ## 7. Repository Structure
 
 ```text
 cdebite_data_platform/
 │
-├── config/
-├── data_inventory/
-├── databricks/
-│   └── ingestion/
-├── dbt_cdebite/
-│   ├── models/
-│   ├── macros/
-│   └── tests/
-├── docs/
+├── .github/
+│   └── workflows/          # GitHub Actions workflows
+│
+├── dbt_cdebite/            # dbt project and transformation models
+│
+├── docs/                   # Project documentation
+│
 ├── infrastructure/
-│   └── ecr/
+│   └── ecr/                # ECR repository management scripts
+│
 ├── ingestion/
-│   ├── postgres/
-│   ├── s3/
-│   └── google_sheets/
+│   ├── postgres/           # Supabase extraction scripts
+│   ├── s3/                 # S3 source ingestion scripts
+│   └── google_sheets/      # Google Sheets extraction scripts
+│
 ├── orchestration/
-│   └── dags/
-├── scripts/
-├── terraform/
-├── tests/
-├── Dockerfile
+│   └── dags/               # Airflow DAG definitions
+│
+├── terraform/              # AWS infrastructure configuration
+│
+├── tests/                  # Python tests
+│
+├── Dockerfile              # dbt Docker image
 ├── requirements.txt
-├── requirements-dbt.txt
-├── .gitignore
+├── requirements-dev.txt
 └── README.md
 ```
 
 ## 8. Execution Environment
 
-### Python Environment
+The project uses environment variables to manage database connections, AWS credentials, Google service account access and Databricks authentication.
 
-Create and activate a virtual environment:
+Sensitive configuration files and credentials are excluded from version control.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-Install project dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-### Environment Variables
-
-Create a local `.env` file containing the required connection configuration.
-
-Expected variable names include:
-
-```text
-PERSONAL_AWS_ACCESS_KEY_ID
-PERSONAL_AWS_SECRET_ACCESS_KEY
-PERSONAL_AWS_REGION
-DATABRICKS_SERVER_HOSTNAME
-DATABRICKS_TOKEN
-```
-
-Keep credentials private. Never commit `.env` files, access keys or service account credentials to GitHub.
-
-### Docker Image
-
-Build the dedicated dbt image from the repository root:
-
-```bash
-docker build -t cdebite-dbt:latest .
-```
-
-The image contains dbt Core, the Databricks adapter and the dbt project.
-
-### dbt Execution
-
-The dbt project can be executed in its configured environment using:
-
-```bash
-dbt deps
-dbt build
-```
-
-The Airflow pipeline executes the dbt build using the dedicated Docker image.
+The main components can be executed independently:
+- Python scripts handle source extraction and ingestion.
+- Airflow coordinates the pipeline.
+- dbt executes transformations in Databricks.
+- Docker provides a consistent dbt execution environment.
+- Terraform manages the AWS S3 infrastructure.
+- GitHub Actions automates validation and container publishing.
 
 ## 9. Testing and Validation
 
-The project has undergone several implementation and validation activities.
+The platform incorporates multiple validation mechanisms:
 
-- Supabase source connectivity and data profiling.
-- Google Sheets extraction and profiling.
-- AWS S3 Parquet discovery and ingestion.
-- Databricks connectivity and file transfers.
-- dbt model execution and testing.
-- Airflow DAG validation.
-- End-to-end pipeline execution.
+- Python unit tests using pytest.
+- dbt model and data quality tests.
+- dbt project compilation and build validation.
+- Docker image build validation.
+- Terraform plan validation.
+- GitHub Actions workflow validation.
 
-### Latest Recorded dbt Build
+These checks help ensure that ingestion scripts, transformation models, infrastructure configuration and container builds operate as expected.
 
-The successful dbt build reported:
+## 10. Conclusion
 
-| Result | Count |
-|---|---:|
-| PASS | 180 |
-| WARN | 0 |
-| ERROR | 0 |
-| SKIP | 0 |
-| NO-OP | 0 |
-| REUSED | 0 |
-| **TOTAL** | **180** |
+CDEBite demonstrates the implementation of a modern data engineering platform, integrating multiple data sources with cloud storage, Databricks, dbt and Apache Airflow.
 
-The complete 18-task Airflow pipeline also executed successfully.
-
-## 10. Current Project Status
-
-**Completed**
-- Source discovery and initial profiling.
-- Python ingestion scripts for all three source systems.
-- AWS S3 Bronze data lake structure.
-- Databricks file transfer scripts.
-- Bronze source table registration.
-- dbt staging, intermediate and Gold models.
-- Docker-based dbt execution.
-- Airflow pipeline orchestration.
-- Successful end-to-end pipeline execution.
-- Complete ECR image publishing and cloud deployment.
-- Further S3 dataset profiling and validation.
-- Additional documentation and deployment improvements.
-
-
-## 12. Conclusion
-
-The CDEBite Unified Data Platform demonstrates the integration of multiple operational data sources into a centralised analytics environment.
-
-By combining Python ingestion, AWS S3, Databricks, dbt, Docker and Apache Airflow, the project establishes an automated data engineering pipeline that transforms raw operational data into structured analytical datasets and business performance marts.
-
-The successful execution of the end-to-end pipeline provides a foundation for further improvements in scalability, deployment automation, data quality and analytics.
+The project also incorporates infrastructure as code, containerisation and automated CI/CD, providing a foundation for scalable and maintainable data engineering workflows.
