@@ -9,105 +9,116 @@ import boto3
 from uuid import UUID
 import pyarrow.parquet as pq
 
+def convert_uuid_columns(df):
+    """
+    Convert PostgreSQL UUID values in a DataFrame to strings.
+    """
+    for column in df.columns:
+        if df[column].dtype == "object":
+            df[column] = df[column].apply(
+                lambda value: str(value) if isinstance(value, UUID) else value
+            )
 
-load_dotenv()
-
-# Connect to AWS
-session = boto3.Session(
-    aws_access_key_id=os.getenv("PERSONAL_AWS_ACCESS_KEY_ID"),
-    aws_secret_access_key=os.getenv("PERSONAL_AWS_SECRET_ACCESS_KEY"),
-    region_name=os.getenv("PERSONAL_AWS_REGION", "eu-north-1")
-)
-
-# Create S3 client
-s3 = session.client("s3")
-
-print("Connected to personal AWS S3")
+    return df
 
 
-# Source configuration
-user = os.getenv("SUPABASE_USER")
-password = quote_plus(os.getenv("SUPABASE_PASSWORD", ""))
-host = os.getenv("SUPABASE_HOST")
-port = os.getenv("SUPABASE_PORT", 5432)
-database = os.getenv("SUPABASE_DB")
+def main():
+    load_dotenv()
 
-db_url = f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{database}?sslmode=require"
+    # Connect to AWS
+    session = boto3.Session(
+        aws_access_key_id=os.getenv("PERSONAL_AWS_ACCESS_KEY_ID"),
+        aws_secret_access_key=os.getenv("PERSONAL_AWS_SECRET_ACCESS_KEY"),
+        region_name=os.getenv("PERSONAL_AWS_REGION", "eu-north-1")
+    )
 
-try:
-    engine = create_engine(db_url)
-    with engine.connect() as conn:
-        print("Connected to Supabase for user extraction")
+    # Create S3 client
+    s3 = session.client("s3")
 
-        print('=' * 60)
-        print('Extraction in progress.....')
-        print('=' * 60)
+    print("Connected to personal AWS S3")
 
-        # Extract table into DataFrame
-        query = "SELECT * FROM cde_capstone_project.couriers"
-        df = pd.read_sql_query(query, conn)
-        # Convert PostgreSQL UUID columns to strings
-        for column in df.columns:
-            if df[column].dtype == "object":
-                df[column] = df[column].apply(
-                    lambda value: str(value) if isinstance(value, UUID) else value
-                )
 
-        remaining_uuids = [
-        column for column in df.columns
-        if df[column].dtype == "object"
-        and df[column].apply(lambda value: isinstance(value, UUID)).any()]
+    # Source configuration
+    user = os.getenv("SUPABASE_USER")
+    password = quote_plus(os.getenv("SUPABASE_PASSWORD", ""))
+    host = os.getenv("SUPABASE_HOST")
+    port = os.getenv("SUPABASE_PORT", 5432)
+    database = os.getenv("SUPABASE_DB")
 
-        print(f"UUID columns still remaining: {remaining_uuids}")  
-              
+    db_url = f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{database}?sslmode=require"
 
-        # Get record count and column names directly from the DataFrame
-        user_data = len(df)
-        print(f"Total number of records in user data = {user_data}")
-        print(f"Columns in this table: {', '.join(df.columns)}")
+    try:
+        engine = create_engine(db_url)
+        with engine.connect() as conn:
+            print("Connected to Supabase for user extraction")
 
-        print('=' * 60)
-        print('Preparing to push to cdebite data lake...')
-        print('=' * 60)
+            print('=' * 60)
+            print('Extraction in progress.....')
+            print('=' * 60)
 
-        parquet_buffer = io.BytesIO()
-        df.to_parquet(
-                        parquet_buffer,
-                        index=False,
-                        engine="pyarrow",
-                        coerce_timestamps="us",
-                        allow_truncated_timestamps=True
-                    )
+            # Extract table into DataFrame
+            query = "SELECT * FROM cde_capstone_project.couriers"
+            df = pd.read_sql_query(query, conn)
+            # Convert PostgreSQL UUID columns to strings
+            df = convert_uuid_columns(df)
 
-        # Verify Parquet schema
+            remaining_uuids = [
+            column for column in df.columns
+            if df[column].dtype == "object"
+            and df[column].apply(lambda value: isinstance(value, UUID)).any()]
 
-        parquet_buffer.seek(0)
+            print(f"UUID columns still remaining: {remaining_uuids}")  
+                
 
-        parquet_file = pq.ParquetFile(parquet_buffer)
+            # Get record count and column names directly from the DataFrame
+            user_data = len(df)
+            print(f"Total number of records in user data = {user_data}")
+            print(f"Columns in this table: {', '.join(df.columns)}")
 
-        print("\nGenerated Parquet schema:")
-        print(parquet_file.schema)
+            print('=' * 60)
+            print('Preparing to push to cdebite data lake...')
+            print('=' * 60)
 
-        parquet_buffer.seek(0)  # Rewind buffer to the beginning before uploading to S3
-        print("Converted DataFrame to Parquet in memory")
+            parquet_buffer = io.BytesIO()
+            df.to_parquet(
+                            parquet_buffer,
+                            index=False,
+                            engine="pyarrow",
+                            coerce_timestamps="us",
+                            allow_truncated_timestamps=True
+                        )
 
-        # S3 destination
-        BUCKET_NAME = "cdebite-data-lake-project"
+            # Verify Parquet schema
 
-        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+            parquet_buffer.seek(0)
 
-        s3_key = f"bronze/supabase/couriers/couriers_{timestamp}.parquet"
+            parquet_file = pq.ParquetFile(parquet_buffer)
 
-        # Upload Parquet file to S3
-        s3.upload_fileobj(
-            parquet_buffer,
-            BUCKET_NAME,
-            s3_key
-        )
+            print("\nGenerated Parquet schema:")
+            print(parquet_file.schema)
 
-        print(f"Successfully uploaded {user_data} records to S3")
-        print(f"S3 location: s3://{BUCKET_NAME}/{s3_key}")
+            parquet_buffer.seek(0)  # Rewind buffer to the beginning before uploading to S3
+            print("Converted DataFrame to Parquet in memory")
 
-except Exception as error:
-    print(f"Unable to connect to Supabase for user extraction: {error}")
-    raise
+            # S3 destination
+            BUCKET_NAME = "cdebite-data-lake-project"
+
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+
+            s3_key = f"bronze/supabase/couriers/couriers_{timestamp}.parquet"
+
+            # Upload Parquet file to S3
+            s3.upload_fileobj(
+                parquet_buffer,
+                BUCKET_NAME,
+                s3_key
+            )
+
+            print(f"Successfully uploaded {user_data} records to S3")
+            print(f"S3 location: s3://{BUCKET_NAME}/{s3_key}")
+
+    except Exception as error:
+        print(f"Unable to connect to Supabase for user extraction: {error}")
+        raise
+if __name__ == "__main__":
+    main()
